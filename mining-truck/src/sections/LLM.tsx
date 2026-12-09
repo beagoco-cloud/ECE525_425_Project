@@ -6,10 +6,11 @@ import { interpret, type Command, type Interpretation, type WorldState } from '.
 import { LANDMARKS } from '../landmarks'
 import { CAPACITY, makeRocks } from '../rocks'
 import { planTrips } from '../trips'
+import { parseLocal } from '../localParser'
 
 // ---------- Example runs (used when the AI server isn't running, e.g. for demos) ----------
 
-type RawCommand = { action?: string; target?: string; from?: string; to?: string; count?: number }
+type RawCommand = { action?: string; target?: string; from?: string; to?: string; count?: number; rockType?: string}
 type RawResponse = { commands?: RawCommand[]; reply?: string }
 
 const EXAMPLES: { text: string; response: RawResponse }[] = [
@@ -238,7 +239,7 @@ type Trace = {
 
 export default function LLM() {
   const [text, setText] = useState(EXAMPLES[0].text)
-  const [offline, setOffline] = useState(false)
+  const [offline, setOffline] = useState(!import.meta.env.DEV)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [trace, setTrace] = useState<Trace | null>(null)
@@ -266,11 +267,14 @@ export default function LLM() {
     setError('')
     try {
       if (useExample) {
-        if (!example) {
-          setError('Example mode only works with the example commands below. Pick one, or turn off example mode.')
+        const local = example ? null : parseLocal(t)
+        const canned: RawResponse | null =
+          example?.response ?? (local ? { reply: 'On it.', commands: local } : null)
+        if (!canned) {
+          setError('Example mode understands the example commands and simple ones like "bring granite to the camp". Try one of those.')
           return
         }
-        const r = await traceInterpret(t, state, example.response)
+        const r = await traceInterpret(t, state, canned)
         setTrace({ text: t, ...r, raw: r.raw as RawResponse | null, example: true, ms: null })
       } else {
         try {
@@ -307,7 +311,7 @@ export default function LLM() {
   if (trace) {
     for (const cmd of trace.result.commands) {
       if (cmd.action === 'moveRocks') {
-        planTrips(cmd.from, cmd.to, cmd.count, rocks).forEach((p, i) =>
+        planTrips(cmd.from, cmd.to, cmd.count, rocks, cmd.rockType).forEach((p, i) =>
           expanded.push({ cmd: p, trip: Math.floor(i / 4) + 1 })
         )
       } else {
@@ -352,7 +356,9 @@ export default function LLM() {
         <div className="llm-model">
           <small>Model running in this tab</small>
           <span className="llm-mono">
-            {trace?.example ? 'Saved example reply (no server)' : 'Local Ollama model · /api/command'}
+            {import.meta.env.DEV && !trace?.example 
+              ? 'Local Ollama model · /api/command'
+              : 'Saved example reply (no server)'}
           </span>
         </div>
         <div className="llm-model">
@@ -407,10 +413,12 @@ export default function LLM() {
               {e.text}
             </button>
           ))}
-          <label className="llm-toggle">
-            <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
-            Example mode (no AI server)
-          </label>
+          {import.meta.env.DEV && (
+            <label className="llm-toggle">
+              <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
+              Example mode (no AI server)
+            </label>
+          )}
         </div>
           </Block>
 

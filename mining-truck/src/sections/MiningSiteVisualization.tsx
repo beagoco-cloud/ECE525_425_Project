@@ -3,15 +3,17 @@ import Scene from '../Scene'
 import type { Target, Job } from '../Truck'
 import { LANDMARKS } from '../landmarks'
 import { interpret, type Command } from '../interpret'
-import { CAPACITY, makeRocks, scatter, type Rock, type RockType } from '../rocks'
 import { planTrips } from '../trips'
 import { findScenario, PILE } from '../scenarios'
 import { takePhoto, setSnapshot } from '../visionStore'
 import { parseLocal } from '../localParser'
+import { CAPACITY, makeRocks, scatter, ROCK_TYPES, type Rock, type RockType } from '../rocks'
 
 // Sub-tabs inside the Mining Site Visualization section
 const SUBTABS = ['Site', 'Command log', 'Help'] as const
 type SubTab = (typeof SUBTABS)[number]
+
+const AI_ENABLED = import.meta.env.DEV
 
 function labelOf(id: string) {
   return LANDMARKS.find((l) => l.id === id)?.label ?? id
@@ -298,6 +300,14 @@ export default function MiningSiteVisualization({
       runCommands(local)
       return
     }
+
+    if(!AI_ENABLED) {
+      setLog((prev) => [...prev, `You said: "${text}"`])
+      setStatus('')
+      setPrompt('')
+      return
+    }
+    
     setBusy(true)
     setLog((prev) => [...prev, `You said: "${text}"`])
 
