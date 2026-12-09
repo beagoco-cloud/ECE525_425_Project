@@ -248,8 +248,14 @@ export default function LLM() {
   const rocks = useMemo(() => makeRocks('rockPile', 10), [])
   const state: WorldState = useMemo(() => {
     const rocksAt: Record<string, number> = {}
-    for (const l of LANDMARKS) rocksAt[l.id] = rocks.filter((r) => r.place === l.id).length
-    return { rocksAt, onTruck: 0 }
+    const typesAt: Record<string, Record<string, number>> = {}
+    for (const l of LANDMARKS) {
+      const here = rocks.filter((r) => r.place === l.id)
+      rocksAt[l.id] = here.length
+      typesAt[l.id] = {}
+      for (const r of here) typesAt[l.id][r.type] = (typesAt[l.id][r.type] ?? 0) + 1
+    }
+    return { rocksAt, typesAt, onTruck: 0 }
   }, [rocks])
 
   async function run(input: string, useExample: boolean) {

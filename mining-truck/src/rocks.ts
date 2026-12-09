@@ -38,7 +38,8 @@ export function makeRocks(place: string, count: number): Rock[] {
       id: i,
       place,
       type,
-      img: imgs[Math.floor(Math.random() * imgs.length)],
+      // BASE_URL adds the GitHub Pages folder (/ECE525_425_Project/) in front of the image path
+      img: import.meta.env.BASE_URL + imgs[Math.floor(Math.random() * imgs.length)].replace(/^\//, ''),
       size: 0.4 + Math.random() * 0.3,
       ...scatter(),
     }

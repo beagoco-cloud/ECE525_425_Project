@@ -5,5 +5,5 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/ECE525_425_Project/',
   plugins: [react()],
-  // ...keep the rest as it is
+  server: { proxy: { '/api': 'http://localhost:3001' } },
 })
