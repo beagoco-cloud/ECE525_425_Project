@@ -7,8 +7,7 @@ import { planTrips } from '../trips'
 import { findScenario, PILE } from '../scenarios'
 import { takePhoto, setSnapshot } from '../visionStore'
 import { parseLocal } from '../localParser'
-import { CAPACITY, makeRocks, scatter, ROCK_TYPES, type Rock, type RockType } from '../rocks'
-
+import { CAPACITY, makeRocks, scatter, type Rock, type RockType } from '../rocks'
 // Sub-tabs inside the Mining Site Visualization section
 const SUBTABS = ['Site', 'Command log', 'Help'] as const
 type SubTab = (typeof SUBTABS)[number]
