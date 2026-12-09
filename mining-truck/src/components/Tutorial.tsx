@@ -239,6 +239,7 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
   const canGoNext = step.kind !== "quiz" || solved[stepIndex] === true;
 
   function openTutorial() {
+    onShowSite();
     setStepIndex(0);
     setWrongPicks({});
     setSolved({});

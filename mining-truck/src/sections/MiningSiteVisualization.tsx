@@ -7,7 +7,8 @@ import { planTrips } from '../trips'
 import { findScenario, PILE } from '../scenarios'
 import { takePhoto, setSnapshot } from '../visionStore'
 import { parseLocal } from '../localParser'
-import { CAPACITY, makeRocks, scatter, type Rock, type RockType } from '../rocks'
+import { CAPACITY, ROCK_TYPES, makeRocks, scatter, type Rock, type RockType } from '../rocks'
+import SiteRocks from '../components/SiteRocks'
 // Sub-tabs inside the Mining Site Visualization section
 const SUBTABS = ['Site', 'Command log', 'Help'] as const
 type SubTab = (typeof SUBTABS)[number]
@@ -47,6 +48,7 @@ export default function MiningSiteVisualization({
   const [busy, setBusy] = useState(false) // true while waiting for the AI
   const [rocks, setRocksState] = useState<Rock[]>(() => makeRocks('rockPile', 10))
   const [job, setJob] = useState<Job | null>(null) // loading/unloading in progress
+  const [parkedAt, setParkedAt] = useState<string | null>(null) // where the truck is parked (null while driving)
 
   // Refs hold the "live" values so a list of commands can run one after another
   // without waiting for React to re-render between steps.
@@ -168,6 +170,7 @@ export default function MiningSiteVisualization({
         const place = LANDMARKS.find((l) => l.id === cmd.target)
         if (!place) continue
         placeRef.current = null // on the road now
+        setParkedAt(null)
         destRef.current = place.id
         queueRef.current = cmds.slice(i + 1) // everything after this waits
         setTarget({ x: place.x, z: place.z })
@@ -230,6 +233,7 @@ export default function MiningSiteVisualization({
   // When the truck arrives, carry on with the waiting steps
   function handleArrive() {
     placeRef.current = destRef.current
+    setParkedAt(destRef.current)
     snapshotHere()
     const started = runCommands(queueRef.current)
     if (!started) setTarget(null)
@@ -364,7 +368,7 @@ export default function MiningSiteVisualization({
       </div>
 
       <div className="site" hidden={tab !== 'Site'}>
-        <div className="scene-box">
+        <div className="scene-box" style={{ position: 'relative' }}>
           <Scene
             target={target}
             rocks={rocks}
@@ -373,6 +377,14 @@ export default function MiningSiteVisualization({
             onJobPeak={handleJobPeak}
             onJobDone={handleJobDone}
           />
+          {parkedAt && (
+            <SiteRocks
+              placeLabel={labelOf(parkedAt)}
+              rocks={ROCK_TYPES.flatMap((t) =>
+                rocks.filter((r) => r.place === parkedAt && r.type === t)
+              )}
+            />
+          )}
         </div>
 
         <form className="prompt-form" onSubmit={handlePrompt}>
