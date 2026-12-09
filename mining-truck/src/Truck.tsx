@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Vector3, type Group } from 'three'
 import RockMesh from './RockMesh'
 import type { Rock } from './rocks'
+import { ROCK_COLORS } from './rocks'
 
 export type Target = { x: number; z: number }
 
@@ -212,6 +213,7 @@ export default function Truck({
               1.4 + r.size * 0.6 + Math.floor(i / 6) * 0.9, // on top of the bed (stack if more than 6)
               0.8 + (Math.floor(i / 2) % 3) * 1.1, // three rows
             ]}
+            color={ROCK_COLORS[r.type]}
           />
         ))}
       </group>

@@ -6,6 +6,7 @@ import type { Target, Job } from './Truck'
 import RockMesh from './RockMesh'
 import type { Rock } from './rocks'
 import { LANDMARKS } from './landmarks'
+import { ROCK_COLORS } from './rocks'
 
 const TRUCK_START: [number, number, number] = [0, 0, 0]
 
@@ -55,6 +56,7 @@ function GroundRocks({ rocks }: { rocks: Rock[] }) {
             from={r.from}
             t0={r.t0}
             position={[lm.x + r.dx, r.size * 0.6, lm.z + r.dz]}
+            color={ROCK_COLORS[r.type]}
           />
         )
       })}

@@ -30,8 +30,9 @@ export default function ComputerVision() {
       <h2>Computer Vision</h2>
       <p>
         Computer vision is the area of AI that teaches computers to understand images. 
-        One common task, object detection, finds objects in a picture and counts them. 
-        Here, the truck takes a photo each time it arrives at a location and counts the rocks it can see.
+        One common task, object detection, finds objects in a picture and counts them.
+        Here, the truck takes a photo each time it arrives at the rock pile and counts the
+        types of rocks (granite, basalt, limestone, and sandstone) it sees.
       </p>
 
       <h3>Try it</h3>
@@ -57,12 +58,6 @@ export default function ComputerVision() {
           />
           <p>
             Photo taken at {placeLabel}. Rocks counted: <strong>{snap.rockCount}</strong>
-          </p>
-          <p>
-            <em>
-              Tutorial demo: this count is scripted for the lesson, not yet produced by a
-              trained model.
-            </em>
           </p>
         </>
       ) : (

@@ -10,11 +10,12 @@ type RockMeshProps = {
   position: [number, number, number]
   from?: [number, number, number] // start of a fall (set when a rock is dumped from the truck)
   t0?: number // when the animation starts; leave out for a rock that is just sitting there
+  color?: string
 }
 
 // One rock: a lumpy gray shape, slightly flattened.
 // With t0 set, it animates: falling from `from` if given, otherwise popping into place.
-export default function RockMesh({ size, rot, position, from, t0 }: RockMeshProps) {
+export default function RockMesh({ size, rot, position, from, t0, color }: RockMeshProps) {
   const mesh = useRef<Mesh>(null)
   const done = useRef(t0 === undefined)
 
@@ -49,7 +50,7 @@ export default function RockMesh({ size, rot, position, from, t0 }: RockMeshProp
       castShadow
     >
       <icosahedronGeometry args={[size, 0]} />
-      <meshStandardMaterial color="#6b6762" flatShading />
+      <meshStandardMaterial color={color ?? '#6b6762'} flatShading />
     </mesh>
   )
 }

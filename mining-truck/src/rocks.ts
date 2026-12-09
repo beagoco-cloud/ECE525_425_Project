@@ -1,20 +1,29 @@
-// Rock data and helpers. A rock is just a record: where it is and what it looks like.
-// place = a landmark id when it's lying on the ground there, or null when it's on the truck.
+import manifest from './rockImages.json'
 
 export const CAPACITY = 6 // how many rocks fit on the truck
+
+export const ROCK_TYPES = ['granite', 'basalt', 'limestone', 'sandstone'] as const
+export type RockType = (typeof ROCK_TYPES)[number]
+export const ROCK_COLORS: Record<RockType, string> = {
+  granite: '#b8a59a',
+  basalt: '#3a3a3d',
+  limestone: '#d8d2c0',
+  sandstone: '#c28f5a',
+}
 
 export type Rock = {
   id: number
   place: string | null
-  dx: number // offset from the landmark's center
+  type: RockType
+  img: string // dataset photo shown in the gallery
+  dx: number
   dz: number
   rot: number
   size: number
-  from?: [number, number, number] // where a dropped rock starts falling from (the truck bed)
-  t0?: number // when its load/drop animation starts (milliseconds)
+  from?: [number, number, number]
+  t0?: number
 }
 
-// A random spot (and spin) within a landmark's disc
 export function scatter() {
   const angle = Math.random() * Math.PI * 2
   const r = Math.sqrt(Math.random()) * 2.4
@@ -22,10 +31,16 @@ export function scatter() {
 }
 
 export function makeRocks(place: string, count: number): Rock[] {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i,
-    place,
-    size: 0.4 + Math.random() * 0.3,
-    ...scatter(),
-  }))
+  return Array.from({ length: count }, (_, i) => {
+    const type = ROCK_TYPES[i % ROCK_TYPES.length]
+    const imgs = manifest[type]
+    return {
+      id: i,
+      place,
+      type,
+      img: imgs[Math.floor(Math.random() * imgs.length)],
+      size: 0.4 + Math.random() * 0.3,
+      ...scatter(),
+    }
+  })
 }

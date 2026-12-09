@@ -5,6 +5,7 @@ export type Snapshot = {
   imageDataUrl: string
   place: string // landmark id where the photo was taken
   rockCount: number
+  rocks: { id: number; type: string; img: string }[]
   time: number
 }
 

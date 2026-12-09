@@ -1,0 +1,58 @@
+{
+ "granite": [
+  "/rocks/granite/00.jpg",
+  "/rocks/granite/01.jpg",
+  "/rocks/granite/02.jpg",
+  "/rocks/granite/03.jpg",
+  "/rocks/granite/04.jpg",
+  "/rocks/granite/05.jpg",
+  "/rocks/granite/06.jpg",
+  "/rocks/granite/07.jpg",
+  "/rocks/granite/08.jpg",
+  "/rocks/granite/09.jpg",
+  "/rocks/granite/10.jpg",
+  "/rocks/granite/11.jpg"
+ ],
+ "basalt": [
+  "/rocks/basalt/00.jpg",
+  "/rocks/basalt/01.jpg",
+  "/rocks/basalt/02.jpg",
+  "/rocks/basalt/03.jpg",
+  "/rocks/basalt/04.jpg",
+  "/rocks/basalt/05.jpg",
+  "/rocks/basalt/06.jpg",
+  "/rocks/basalt/07.jpg",
+  "/rocks/basalt/08.jpg",
+  "/rocks/basalt/09.jpg",
+  "/rocks/basalt/10.jpg",
+  "/rocks/basalt/11.jpg"
+ ],
+ "limestone": [
+  "/rocks/limestone/00.jpg",
+  "/rocks/limestone/01.jpg",
+  "/rocks/limestone/02.jpg",
+  "/rocks/limestone/03.jpg",
+  "/rocks/limestone/04.jpg",
+  "/rocks/limestone/05.jpg",
+  "/rocks/limestone/06.jpg",
+  "/rocks/limestone/07.jpg",
+  "/rocks/limestone/08.jpg",
+  "/rocks/limestone/09.jpg",
+  "/rocks/limestone/10.jpg",
+  "/rocks/limestone/11.jpg"
+ ],
+ "sandstone": [
+  "/rocks/sandstone/00.jpg",
+  "/rocks/sandstone/01.jpg",
+  "/rocks/sandstone/02.jpg",
+  "/rocks/sandstone/03.jpg",
+  "/rocks/sandstone/04.jpg",
+  "/rocks/sandstone/05.jpg",
+  "/rocks/sandstone/06.jpg",
+  "/rocks/sandstone/07.jpg",
+  "/rocks/sandstone/08.jpg",
+  "/rocks/sandstone/09.jpg",
+  "/rocks/sandstone/10.jpg",
+  "/rocks/sandstone/11.jpg"
+ ]
+}

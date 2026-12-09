@@ -3,10 +3,11 @@ import Scene from '../Scene'
 import type { Target, Job } from '../Truck'
 import { LANDMARKS } from '../landmarks'
 import { interpret, type Command } from '../interpret'
-import { CAPACITY, makeRocks, scatter, type Rock } from '../rocks'
+import { CAPACITY, makeRocks, scatter, type Rock, type RockType } from '../rocks'
 import { planTrips } from '../trips'
 import { findScenario, PILE } from '../scenarios'
 import { takePhoto, setSnapshot } from '../visionStore'
+import { parseLocal } from '../localParser'
 
 // Sub-tabs inside the Mining Site Visualization section
 const SUBTABS = ['Site', 'Command log', 'Help'] as const
@@ -22,11 +23,11 @@ function describe(cmd: Command): string {
     case 'moveTo':
       return `drive to ${labelOf(cmd.target)}`
     case 'pickUp':
-      return cmd.count ? `pick up ${cmd.count}` : 'pick up'
+      return `pick up ${cmd.count ?? ''} ${cmd.rockType ?? ''}`.replace(/\s+/g, ' ').trim()
     case 'dropOff':
       return 'drop off'
     case 'moveRocks':
-      return `move ${cmd.count ?? 'all'} rocks from ${labelOf(cmd.from)} to ${labelOf(cmd.to)}`
+      return `move ${cmd.count ?? 'all'} ${cmd.rockType ? cmd.rockType + ' ' : ''}rocks from ${labelOf(cmd.from)} to ${labelOf(cmd.to)}`
   }
 }
 
@@ -84,7 +85,11 @@ export default function MiningSiteVisualization({
   }
 
   // Returns true if a job started, false if it couldn't be done
-  function startPickUp(count: number | undefined, rest: Command[]): boolean {
+  function startPickUp(
+    count: number | undefined,
+    rockType: RockType | undefined,
+    rest: Command[]
+  ): boolean {
     const here = placeRef.current
     if (!here) {
       note("Can't pick up rocks: the truck isn't parked at a location.")
@@ -92,11 +97,17 @@ export default function MiningSiteVisualization({
     }
     const current = rocksRef.current
     const onTruck = current.filter((r) => r.place === null).length
-    const available = current.filter((r) => r.place === here)
+    const available = current.filter(
+      (r) => r.place === here && (!rockType || r.type === rockType)
+    )
     const n = Math.min(count ?? CAPACITY, available.length, CAPACITY - onTruck)
 
     if (n <= 0) {
-      note(onTruck >= CAPACITY ? 'The truck is full.' : `There are no rocks at ${labelOf(here)}.`)
+      note(
+        onTruck >= CAPACITY
+          ? 'The truck is full.'
+          : `There are no ${rockType ? rockType + ' ' : ''}rocks at ${labelOf(here)}.`
+      )
       return false
     }
     const taking = new Set(available.slice(0, n).map((r) => r.id))
@@ -110,7 +121,7 @@ export default function MiningSiteVisualization({
             taking.has(r.id) ? { ...r, place: null, from: undefined, t0: now } : r
           )
         )
-        note(`Picked up ${n} rock${n === 1 ? '' : 's'} at ${labelOf(here)}.`)
+        note(`Picked up ${n} ${rockType ? rockType + ' ' : ''}rock${n === 1 ? '' : 's'} at ${labelOf(here)}.`)
       },
       rest
     )
@@ -168,26 +179,28 @@ export default function MiningSiteVisualization({
           continue
         }
         // Work out how many round trips are needed, using the real rock counts
-        const plan = planTrips(cmd.from, cmd.to, cmd.count, rocksRef.current)
+        const plan = planTrips(cmd.from, cmd.to, cmd.count, rocksRef.current, cmd.rockType)
         if (plan.length === 0) {
           const where = LANDMARKS.filter((l) =>
-            rocksRef.current.some((r) => r.place === l.id)
+            rocksRef.current.some(
+              (r) => r.place === l.id && (!cmd.rockType || r.type === cmd.rockType)
+            )
           ).map((l) => l.label)
           note(
-            `There are no rocks at ${labelOf(cmd.from)}.` +
+            `There are no ${cmd.rockType ? cmd.rockType + ' ' : ''}rocks at ${labelOf(cmd.from)}.` +
               (where.length > 0 ? ` Rocks are at: ${where.join(', ')}.` : '')
           )
           continue
         }
         const trips = plan.length / 4
         note(
-          `Moving rocks from ${labelOf(cmd.from)} to ${labelOf(cmd.to)}: ${trips} trip${trips === 1 ? '' : 's'}.`
+          `Moving ${cmd.rockType ? cmd.rockType + ' ' : ''}rocks from ${labelOf(cmd.from)} to ${labelOf(cmd.to)}: ${trips} trip${trips === 1 ? '' : 's'}.`
         )
         return runCommands([...plan, ...cmds.slice(i + 1)])
       }
       const rest = cmds.slice(i + 1)
       if (cmd.action === 'pickUp') {
-        if (startPickUp(cmd.count, rest)) return true
+        if (startPickUp(cmd.count, cmd.rockType, rest)) return true
       } else if (startDropOff(rest)) {
         return true
       }
@@ -201,11 +214,18 @@ export default function MiningSiteVisualization({
     if (place !== PILE) return // only photograph the rock pile
     const imageDataUrl = takePhoto()
     if (!imageDataUrl) return
-    const rockCount = rocksRef.current.filter((r) => r.place === place).length
-    setSnapshot({ imageDataUrl, place, rockCount, time: Date.now() })
+    const here = rocksRef.current.filter((r) => r.place === place)
+    const rockCount = here.length
+    setSnapshot({
+      imageDataUrl,
+      place,
+      rockCount,
+      rocks: here.map(({ id, type, img }) => ({ id, type, img })),
+      time: Date.now(),
+    })
     note(`Camera: ${rockCount} rock${rockCount === 1 ? '' : 's'} at ${labelOf(place)}.`)
   }
-  
+
   // When the truck arrives, carry on with the waiting steps
   function handleArrive() {
     placeRef.current = destRef.current
@@ -230,10 +250,18 @@ export default function MiningSiteVisualization({
   // A snapshot of where the rocks are, so the AI isn't guessing
   function worldState() {
     const rocksAt: Record<string, number> = {}
+    const typesAt: Record<string, Record<string, number>> = {}
     for (const l of LANDMARKS) {
-      rocksAt[l.id] = rocksRef.current.filter((r) => r.place === l.id).length
+      const here = rocksRef.current.filter((r) => r.place === l.id)
+      rocksAt[l.id] = here.length
+      typesAt[l.id] = {}
+      for (const r of here) typesAt[l.id][r.type] = (typesAt[l.id][r.type] ?? 0) + 1
     }
-    return { rocksAt, onTruck: rocksRef.current.filter((r) => r.place === null).length }
+    return {
+      rocksAt,
+      typesAt,
+      onTruck: rocksRef.current.filter((r) => r.place === null).length,
+    }
   }
 
   async function handlePrompt(e: FormEvent) {
@@ -258,7 +286,18 @@ export default function MiningSiteVisualization({
       runCommands(scenario.commands)
       return
     }
-
+    const local = parseLocal(text)
+    if (local) {
+      setLog((prev) => [
+        ...prev,
+        `You said: "${text}"`,
+        `Plan: ${local.map(describe).join(', then ')}`,
+      ])
+      setStatus('')
+      setPrompt('')
+      runCommands(local)
+      return
+    }
     setBusy(true)
     setLog((prev) => [...prev, `You said: "${text}"`])
 
@@ -283,7 +322,7 @@ export default function MiningSiteVisualization({
     }
   }
 
-    // The tutorial can send the truck commands. They run exactly like the manual dropdown.
+  // The tutorial can send the truck commands. They run exactly like the manual dropdown.
   useEffect(() => {
     if (!tutorialRun) return
     setTab('Site')
@@ -332,7 +371,7 @@ export default function MiningSiteVisualization({
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder='Tell the truck what to do, e.g. "move 3 rocks from the rock pile to the crusher"'
+            placeholder='Tell the truck what to do, e.g. "bring granite from the rock pile to the crusher"'
             aria-label="Instruction for the truck"
           />
           <button type="submit" className="go" disabled={busy}>
@@ -386,7 +425,7 @@ export default function MiningSiteVisualization({
       )}
       {tab === 'Help' && (
         <p>
-          Type an instruction like "move 3 rocks from the rock pile to the crusher" and
+          Type an instruction like "bring granite from the rock pile to the crusher" and
           press Send, or use the manual dropdown. The truck holds up to {CAPACITY} rocks.
         </p>
       )}

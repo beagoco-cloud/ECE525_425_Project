@@ -1,11 +1,12 @@
 import { LANDMARKS } from './landmarks'
+import { ROCK_TYPES, type RockType } from './rocks'
 
 // A command is one structured step for the truck.
 export type Command =
   | { action: 'moveTo'; target: string }
-  | { action: 'pickUp'; count?: number }
+  | { action: 'pickUp'; count?: number; rockType?: RockType }
   | { action: 'dropOff' }
-  | { action: 'moveRocks'; from: string; to: string; count?: number }
+  | { action: 'moveRocks'; from: string; to: string; count?: number; rockType?: RockType }
 
 export type Interpretation = {
   commands: Command[]
@@ -18,6 +19,7 @@ type RawCommand = {
   from?: string
   to?: string
   count?: number
+  rockType?: string
 }
 type RawResponse = { commands?: RawCommand[]; reply?: string }
 
@@ -35,9 +37,20 @@ function simplify(cmds: Command[]): Command[] {
       d?.action === 'dropOff' &&
       a.target !== c.target
     ) {
-      const trip: Command = { action: 'moveRocks', from: a.target, to: c.target, count: b.count }
+      const trip: Command = {
+        action: 'moveRocks',
+        from: a.target,
+        to: c.target,
+        count: b.count,
+        rockType: b.rockType,
+      }
       const last = out[out.length - 1]
-      if (last?.action === 'moveRocks' && last.from === trip.from && last.to === trip.to) {
+      if (
+        last?.action === 'moveRocks' &&
+        last.from === trip.from &&
+        last.to === trip.to &&
+        last.rockType === trip.rockType
+      ) {
         // The same trip written out twice: combine them into one
         last.count =
           last.count !== undefined && trip.count !== undefined
@@ -57,6 +70,7 @@ function simplify(cmds: Command[]): Command[] {
 // What the AI needs to know about the world right now
 export type WorldState = {
   rocksAt: Record<string, number> // landmark id -> number of rocks lying there
+  typesAt: Record<string, Record<string, number>> // landmark id -> rock type -> count
   onTruck: number
 }
 
@@ -74,6 +88,7 @@ export async function interpret(
       capacity,
       state,
       landmarks: LANDMARKS.map(({ id, label }) => ({ id, label })),
+      rockTypes: ROCK_TYPES,
     }),
   })
   if (!res.ok) throw new Error(`Server error ${res.status}`)
@@ -98,10 +113,13 @@ export async function interpret(
         ? Math.floor(c.count)
         : undefined
 
+    // Only accept a rock type we actually have
+    const rockType = ROCK_TYPES.find((t) => t === c.rockType)
+
     if (c.action === 'moveTo' && typeof c.target === 'string' && known.has(c.target)) {
       return { action: 'moveTo', target: c.target }
     }
-    if (c.action === 'pickUp') return { action: 'pickUp', count }
+    if (c.action === 'pickUp') return { action: 'pickUp', count, rockType }
     if (c.action === 'dropOff') return { action: 'dropOff' }
     if (
       c.action === 'moveRocks' &&
@@ -110,7 +128,7 @@ export async function interpret(
       known.has(c.from) &&
       known.has(c.to)
     ) {
-      return { action: 'moveRocks', from: c.from, to: c.to, count }
+      return { action: 'moveRocks', from: c.from, to: c.to, count, rockType }
     }
     return null
   }
