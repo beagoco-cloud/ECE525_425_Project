@@ -1,13 +1,25 @@
 import { useState, type CSSProperties } from "react";
 import { LANDMARKS } from "../landmarks";
 import type { Command } from "../interpret";
+import { ROCK_COLORS, type RockType } from "../rocks";
 
 const FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeTfPbY1JwFpwrPKsNIyaxUoiea7AR0CEA9S0reznEDmd_2UQ/viewform?usp=publish-editor";
+
+// One rock in a gallery: a picture plus what makes it recognizable
+type RockCard = {
+  type: RockType; // also picks the colored frame, which matches the scene's rock panel
+  name: string;
+  image: string; // a path inside public/
+  description: string;
+  clues: string; // a short "look for" list
+};
 
 type InfoStep = {
   kind: "info";
   title: string;
   body: string[];
+  rocks?: RockCard[]; // optional gallery shown under the body text
+  after?: string[]; // optional paragraphs shown under the gallery
 };
 
 type QuizStep = {
@@ -241,16 +253,49 @@ const STEPS: Step[] = [
 
   // ---------- Why computer vision matters ----------
   {
-    kind: "quiz",
-    title: "Can You Identify This Rock?",
-    image: "rocks/limestone/03.jpg",
-    question:
-      "This is a close-up of a rock's surface. Based on its texture and color, what type of rock is it? Don't worry if you're not sure. Most people can't tell.",
-    options: ["Granite", "Basalt", "Limestone", "Sandstone"],
-    correct: 2,
-    wrongHint: "Not quite, and that's okay. It's hard to tell. Try another answer.",
-    explanation:
-      "It's limestone: pale, with faint layered bands. If you got it wrong at first, you're in good company. Rocks can look a lot alike, and telling them apart by eye takes training. In mining that matters, because different rock types are processed and used in different ways. Computer vision can scan rock surfaces quickly and consistently, all day long.",
+    kind: "info",
+    title: "What Does Computer Vision Look For?",
+    body: [
+      "Before the truck can pick out a certain kind of rock, it has to recognize one. Computer vision does this by studying the surface of each rock: its color, its grain (how big the specks are), and any patterns such as bands or layers.",
+      "Here are the four rock types in this project and what sets each one apart. The colored frames match the ones the truck uses to label rocks in the scene.",
+    ],
+    rocks: [
+      {
+        type: "granite",
+        name: "Granite",
+        image: "rocks/granite/00.jpg",
+        description:
+          "Light gray to pinkish with a speckled, salt-and-pepper look. The dark flecks are individual mineral grains you can see by eye.",
+        clues: "speckles, coarse grain, light color",
+      },
+      {
+        type: "basalt",
+        name: "Basalt",
+        image: "rocks/basalt/00.jpg",
+        description:
+          "Dark gray to nearly black with a smooth, even surface. The grains are too small to see, so it looks dense and uniform.",
+        clues: "very dark, fine grain, smooth",
+      },
+      {
+        type: "limestone",
+        name: "Limestone",
+        image: "rocks/limestone/00.jpg",
+        description:
+          "Pale cream or beige with a soft, matte look and faint horizontal bands from the layers it formed in. Few or no dark specks.",
+        clues: "pale color, faint bands, no specks",
+      },
+      {
+        type: "sandstone",
+        name: "Sandstone",
+        image: "rocks/sandstone/00.jpg",
+        description:
+          "Warm orange to tan with a sandy, gritty texture and visible ripples or stripes from layers of sand.",
+        clues: "orange-tan color, sandy grain, ripples",
+      },
+    ],
+    after: [
+      "A person has to learn these differences through experience. A computer vision model learns them from thousands of labeled example images, and can then apply them to every rock the truck sees, quickly and consistently.",
+    ],
   },
   {
     kind: "try",
@@ -465,7 +510,8 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
             onClick={(e) => e.stopPropagation()}
             style={{
               position: "relative",
-              width: "min(600px, 90vw)",
+              width:
+                step.kind === "info" && step.rocks ? "min(780px, 92vw)" : "min(600px, 90vw)",
               maxHeight: "85vh",
               overflowY: "auto",
               padding: 32,
@@ -500,6 +546,59 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
 
             {(step.kind === "info" || step.kind === "try") &&
               step.body.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+
+            {/* Rock gallery: a picture, a name, and what to look for */}
+            {step.kind === "info" && step.rocks && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                  gap: 12,
+                  margin: "16px 0",
+                }}
+              >
+                {step.rocks.map((rock) => (
+                  <div
+                    key={rock.type}
+                    style={{
+                      display: "flex",
+                      gap: 12,
+                      padding: 12,
+                      borderRadius: 10,
+                      background: "#f3f4f6",
+                      border: "1px solid #e5e7eb",
+                    }}
+                  >
+                    <img
+                      src={`${import.meta.env.BASE_URL}${rock.image}`}
+                      alt={`Close-up of the surface of ${rock.name}`}
+                      width={96}
+                      height={96}
+                      style={{
+                        flexShrink: 0,
+                        width: 96,
+                        height: 96,
+                        objectFit: "cover",
+                        boxSizing: "border-box",
+                        borderRadius: 8,
+                        border: `4px solid ${ROCK_COLORS[rock.type]}`,
+                      }}
+                    />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{rock.name}</div>
+                      <div style={{ fontSize: 14, lineHeight: 1.4, margin: "2px 0 6px" }}>
+                        {rock.description}
+                      </div>
+                      <div style={{ fontSize: 13, color: "#6b7280" }}>
+                        Look for: {rock.clues}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {step.kind === "info" &&
+              step.after?.map((paragraph, i) => <p key={`after-${i}`}>{paragraph}</p>)}
 
             {/* Manual control: a copy of the dropdown from the Site tab */}
             {step.kind === "try" && step.mode === "manual" && (
