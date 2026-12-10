@@ -36,7 +36,7 @@ function describe(cmd: Command): string {
 export default function MiningSiteVisualization({
   tutorialRun,
 }: {
-  tutorialRun?: { id: number; commands: Command[] } | null
+  tutorialRun?: { id: number; commands: Command[]; resetRocks?: boolean } | null
 }) {
   const [tab, setTab] = useState<SubTab>('Site')
   const [target, setTarget] = useState<Target | null>(null)
@@ -49,6 +49,7 @@ export default function MiningSiteVisualization({
   const [rocks, setRocksState] = useState<Rock[]>(() => makeRocks('rockPile', 10))
   const [job, setJob] = useState<Job | null>(null) // loading/unloading in progress
   const [parkedAt, setParkedAt] = useState<string | null>(null) // where the truck is parked (null while driving)
+  const [useAI, setUseAI] = useState(false) // checked: every typed command goes to the AI; unchecked: the built-in parser
 
   // Refs hold the "live" values so a list of commands can run one after another
   // without waiting for React to re-render between steps.
@@ -278,39 +279,44 @@ export default function MiningSiteVisualization({
       return
     }
 
-    const scenario = findScenario(text)
-    if (scenario) {
-      setLog((prev) => [
-        ...prev,
-        `You said: "${text}"`,
-        `Tutorial plan: ${scenario.commands.map(describe).join(', then ')}`,
-      ])
-      setReply(scenario.reply)
+    // Unchecked: only the instant built-in parser (and the tutorial's scripted commands) run
+    if (!useAI) {
+      const scenario = findScenario(text)
+      if (scenario) {
+        setLog((prev) => [
+          ...prev,
+          `You said: "${text}"`,
+          `Tutorial plan: ${scenario.commands.map(describe).join(', then ')}`,
+        ])
+        setReply(scenario.reply)
+        setStatus('')
+        setPrompt('')
+        runCommands(scenario.commands)
+        return
+      }
+      const local = parseLocal(text)
+      if (local) {
+        setLog((prev) => [
+          ...prev,
+          `You said: "${text}"`,
+          `Plan: ${local.map(describe).join(', then ')}`,
+        ])
+        setReply(`Plan: ${local.map(describe).join(', then ')}.`)
+        setStatus('')
+        setPrompt('')
+        runCommands(local)
+        return
+      }
+      setLog((prev) => [...prev, `You said: "${text}"`])
+      setReply(
+        'The built-in parser only understands simple commands, like "move 3 rocks from the rock pile to the crusher".' +
+          (AI_ENABLED ? ' Check "Use AI" below and send it again to let the AI handle this one.' : '')
+      )
       setStatus('')
-      setPrompt('')
-      runCommands(scenario.commands)
-      return
-    }
-    const local = parseLocal(text)
-    if (local) {
-      setLog((prev) => [
-        ...prev,
-        `You said: "${text}"`,
-        `Plan: ${local.map(describe).join(', then ')}`,
-      ])
-      setStatus('')
-      setPrompt('')
-      runCommands(local)
-      return
+      return // the text stays in the box so you can check the box and send it again
     }
 
-    if(!AI_ENABLED) {
-      setLog((prev) => [...prev, `You said: "${text}"`])
-      setStatus('')
-      setPrompt('')
-      return
-    }
-    
+    // Checked: send the command to the AI
     setBusy(true)
     setLog((prev) => [...prev, `You said: "${text}"`])
 
@@ -328,7 +334,7 @@ export default function MiningSiteVisualization({
       setPrompt('')
     } catch {
       setReply(
-        "I couldn't reach the AI. Check that the server is running and your API key is set."
+        "I couldn't reach the AI. Check that Ollama and the AI server (node server-ollama.js) are running."
       )
     } finally {
       setBusy(false)
@@ -346,6 +352,8 @@ export default function MiningSiteVisualization({
     queueRef.current = []
     setReply('')
     setStatus('')
+    // Some tutorial commands start from a fresh pile, so they work every time
+    if (tutorialRun.resetRocks) setRocks(makeRocks('rockPile', 10))
     runCommands(tutorialRun.commands)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tutorialRun])
@@ -399,6 +407,22 @@ export default function MiningSiteVisualization({
             {busy ? 'Thinking…' : 'Send'}
           </button>
         </form>
+        <label
+          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.9rem', margin: '6px 0' }}
+          title={
+            AI_ENABLED
+              ? 'Send every command to the AI instead of the built-in parser'
+              : 'The AI only runs when the site is started with npm run dev'
+          }
+        >
+          <input
+            type="checkbox"
+            checked={useAI && AI_ENABLED}
+            disabled={!AI_ENABLED}
+            onChange={(e) => setUseAI(e.target.checked)}
+          />
+          Use AI (Ollama) for typed commands
+        </label>
         {reply && <p className="reply">{reply}</p>}
         {status && <p className="reply">{status}</p>}
 

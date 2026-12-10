@@ -20,12 +20,21 @@ function findPlace(s: string): string | null {
 export function parseLocal(text: string): Command[] | null {
   const t = text.toLowerCase()
 
+  // This parser only understands ONE simple step. Anything with several steps, places,
+  // or rock types is passed on to the AI instead (return null), for example:
+  //   "go to the camp, then the crusher, then back to camp"
+  //   "bring 2 rocks to camp and 2 rocks to the crusher"
+  if (/\b(then|after|afterwards|afterward|next|before|finally)\b/.test(t)) return null
+  if ((t.match(/\bto\b/g) ?? []).length > 1) return null
+
   // Moving rocks (any type, or all types if none is named)
   if (/\b(move|bring|take|carry|haul|deliver|send)\b/.test(t)) {
     const toMatch = t.match(/\bto\b(.*)$/)
     const to = toMatch ? findPlace(toMatch[1]) : null
     if (to) {
-      const rockType = ROCK_TYPES.find((r) => t.includes(r))
+      const typesMentioned = ROCK_TYPES.filter((r) => t.includes(r))
+      if (typesMentioned.length > 1) return null // "granite and basalt" needs the AI
+      const rockType = typesMentioned[0]
       const fromMatch = t.match(/\bfrom\b(.*?)(\bto\b|$)/)
       const from = (fromMatch && findPlace(fromMatch[1])) || PILE
 
@@ -41,8 +50,8 @@ export function parseLocal(text: string): Command[] | null {
 
   // Just driving somewhere
   if (/\b(go|drive|head|return)\b/.test(t)) {
-    const place = findPlace(t)
-    if (place) return [{ action: 'moveTo', target: place }]
+    const mentioned = LANDMARKS.filter((l) => t.includes(l.label.toLowerCase()))
+    if (mentioned.length === 1) return [{ action: 'moveTo', target: mentioned[0].id }]
   }
 
   return null

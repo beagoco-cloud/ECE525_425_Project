@@ -29,8 +29,11 @@ export default function SiteRocks({ placeLabel, rocks }: Props) {
         pointerEvents: 'none', // so you can still drag the 3D scene underneath
       }}
     >
-      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-        Rocks at {placeLabel}: {rocks.length}
+      <div style={{ fontSize: 13, fontWeight: 700 }}>
+        Rock Surfaces Scanned and Identified by Truck
+      </div>
+      <div style={{ fontSize: 12, color: '#5f5a52', marginBottom: 6 }}>
+        At {placeLabel}: {rocks.length} {rocks.length === 1 ? 'rock' : 'rocks'}
       </div>
 
       {rocks.length === 0 ? (

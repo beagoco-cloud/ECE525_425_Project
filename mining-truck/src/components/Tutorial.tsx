@@ -17,6 +17,8 @@ type QuizStep = {
   options: string[];
   correct: number; // index of the right answer in options
   explanation: string;
+  image?: string; // optional picture shown above the question, a path inside public/
+  wrongHint?: string; // optional message shown after a wrong pick
 };
 
 // A step where the user runs something on the truck, then watches it
@@ -25,13 +27,21 @@ type TryStep = {
   title: string;
   body: string[];
   mode: "manual" | "samples";
+  samples?: Sample[]; // which list of commands the dropdown offers (defaults to SAMPLES)
 };
 
 type Step = InfoStep | QuizStep | TryStep;
 
+type Sample = {
+  text: string;
+  plan: string;
+  commands: Command[];
+  resetRocks?: boolean; // put all the rocks back on the rock pile before running
+};
+
 // Pre-programmed "LLM" commands. These do NOT call the AI. Each one is the
 // same list of actions the AI would have produced, already written out.
-const SAMPLES: { text: string; plan: string; commands: Command[] }[] = [
+const SAMPLES: Sample[] = [
   {
     text: "drive to the crusher, then the quarry",
     plan: "Drive to the crusher, then drive to the quarry.",
@@ -44,11 +54,13 @@ const SAMPLES: { text: string; plan: string; commands: Command[] }[] = [
     text: "move 3 rocks from the rock pile to the crusher",
     plan: "Drive to the rock pile, pick up 3 rocks, drive to the crusher, drop them off.",
     commands: [{ action: "moveRocks", from: "rockPile", to: "crusher", count: 3 }],
+    resetRocks: true,
   },
   {
     text: "take all the rocks to camp",
     plan: "Move every rock from the rock pile to camp, making as many trips as the truck needs.",
     commands: [{ action: "moveRocks", from: "rockPile", to: "camp" }],
+    resetRocks: true,
   },
   {
     text: "bring 2 rocks to camp and 2 rocks to the crusher",
@@ -57,6 +69,47 @@ const SAMPLES: { text: string; plan: string; commands: Command[] }[] = [
       { action: "moveRocks", from: "rockPile", to: "camp", count: 2 },
       { action: "moveRocks", from: "rockPile", to: "crusher", count: 2 },
     ],
+    resetRocks: true,
+  },
+];
+
+// Commands that show off computer vision: each one picks out a certain kind of rock.
+// The rocks are put back on the rock pile before each run, so they work every time.
+const VISION_SAMPLES: Sample[] = [
+  {
+    text: "bring granite from the rock pile to the crusher",
+    plan: "Scan the pile, pick out only the granite, and take it to the crusher.",
+    commands: [{ action: "moveRocks", from: "rockPile", to: "crusher", rockType: "granite" }],
+    resetRocks: true,
+  },
+  {
+    text: "bring basalt from the rock pile to the camp",
+    plan: "Scan the pile, pick out only the basalt, and take it to camp.",
+    commands: [{ action: "moveRocks", from: "rockPile", to: "camp", rockType: "basalt" }],
+    resetRocks: true,
+  },
+  {
+    text: "move 2 limestone rocks from the rock pile to the quarry",
+    plan: "Scan the pile, pick out 2 limestone rocks, and take them to the quarry.",
+    commands: [
+      { action: "moveRocks", from: "rockPile", to: "quarry", count: 2, rockType: "limestone" },
+    ],
+    resetRocks: true,
+  },
+  {
+    text: "take all the sandstone from the rock pile to the crusher",
+    plan: "Scan the pile, pick out every sandstone rock, and take them to the crusher.",
+    commands: [{ action: "moveRocks", from: "rockPile", to: "crusher", rockType: "sandstone" }],
+    resetRocks: true,
+  },
+  {
+    text: "bring granite to the crusher, then limestone to the camp",
+    plan: "Take only the granite to the crusher, then go back and take only the limestone to camp.",
+    commands: [
+      { action: "moveRocks", from: "rockPile", to: "crusher", rockType: "granite" },
+      { action: "moveRocks", from: "rockPile", to: "camp", rockType: "limestone" },
+    ],
+    resetRocks: true,
   },
 ];
 
@@ -182,11 +235,35 @@ const STEPS: Step[] = [
     title: "Try Plain-English Commands",
     mode: "samples",
     body: [
-      "Pick a sample command and press Run. These are pre-programmed for the tutorial, so no AI is called and they start instantly. In the full app, an LLM would work out the steps from your sentence.",
+      "Pick a sample command and press Run. These are pre-programmed for the tutorial, so no AI is called and they start instantly. In the full app, an LLM would work out the steps from your sentence. Commands that move rocks start with all the rocks back on the pile, so you can run them as many times as you like.",
     ],
   },
 
-    // ---------- Explore the rest of the site ----------
+  // ---------- Why computer vision matters ----------
+  {
+    kind: "quiz",
+    title: "Can You Identify This Rock?",
+    image: "rocks/limestone/03.jpg",
+    question:
+      "This is a close-up of a rock's surface. Based on its texture and color, what type of rock is it? Don't worry if you're not sure. Most people can't tell.",
+    options: ["Granite", "Basalt", "Limestone", "Sandstone"],
+    correct: 2,
+    wrongHint: "Not quite, and that's okay. It's hard to tell. Try another answer.",
+    explanation:
+      "It's limestone: pale, with faint layered bands. If you got it wrong at first, you're in good company. Rocks can look a lot alike, and telling them apart by eye takes training. In mining that matters, because different rock types are processed and used in different ways. Computer vision can scan rock surfaces quickly and consistently, all day long.",
+  },
+  {
+    kind: "try",
+    title: "The Truck Can Tell Them Apart",
+    mode: "samples",
+    samples: VISION_SAMPLES,
+    body: [
+      "The truck's camera scans the surface of each rock, and computer vision identifies what type it is. That is why it can follow commands that name a kind of rock.",
+      "Pick a command and press Run. Then watch the panel in the top left of the scene, which shows the rock surfaces the truck scanned and identified at each stop. The rocks are reset to the pile each time you run one.",
+    ],
+  },
+
+  // ---------- Explore the rest of the site ----------
   {
     kind: "info",
     title: "Keep Exploring!",
@@ -221,7 +298,7 @@ const selectStyle: CSSProperties = {
 
 type Props = {
   onShowSite: () => void; // switch the page to the truck view
-  onRun: (commands: Command[]) => void; // send commands to the truck
+  onRun: (commands: Command[], options?: { resetRocks?: boolean }) => void; // send commands to the truck
 };
 
 export default function Tutorial({ onShowSite, onRun }: Props) {
@@ -232,11 +309,15 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
   const [wrongPicks, setWrongPicks] = useState<Record<number, number[]>>({});
   const [solved, setSolved] = useState<Record<number, boolean>>({});
   const [manualChoice, setManualChoice] = useState(LANDMARKS[0].id);
-  const [sampleChoice, setSampleChoice] = useState(0);
+  // Which sample is picked in the dropdown, remembered separately for each step
+  const [sampleChoices, setSampleChoices] = useState<Record<number, number>>({});
 
   const step = STEPS[stepIndex];
   const isLast = stepIndex === STEPS.length - 1;
   const canGoNext = step.kind !== "quiz" || solved[stepIndex] === true;
+  // The commands offered by the current step, and the one picked (only used on sample steps)
+  const sampleList = step.kind === "try" && step.samples ? step.samples : SAMPLES;
+  const sampleChoice = Math.min(sampleChoices[stepIndex] ?? 0, sampleList.length - 1);
 
   function openTutorial() {
     onShowSite();
@@ -266,7 +347,8 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
 
   function runSample() {
     onShowSite();
-    onRun(SAMPLES[sampleChoice].commands);
+    const sample = sampleList[sampleChoice];
+    onRun(sample.commands, { resetRocks: sample.resetRocks });
     setMode("minimized");
   }
 
@@ -470,10 +552,12 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
                   <select
                     id="tutorial-sample"
                     value={sampleChoice}
-                    onChange={(e) => setSampleChoice(Number(e.target.value))}
+                    onChange={(e) =>
+                      setSampleChoices({ ...sampleChoices, [stepIndex]: Number(e.target.value) })
+                    }
                     style={selectStyle}
                   >
-                    {SAMPLES.map((s, i) => (
+                    {sampleList.map((s, i) => (
                       <option key={s.text} value={i}>
                         {s.text}
                       </option>
@@ -487,13 +571,29 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
                   </button>
                 </div>
                 <p style={{ color: "#6b7280", fontSize: 14 }}>
-                  What the truck will do: {SAMPLES[sampleChoice].plan}
+                  What the truck will do: {sampleList[sampleChoice].plan}
                 </p>
               </div>
             )}
 
             {step.kind === "quiz" && (
               <div>
+                {step.image && (
+                  <img
+                    src={`${import.meta.env.BASE_URL}${step.image}`}
+                    alt="Close-up of a rock surface"
+                    style={{
+                      display: "block",
+                      width: 220,
+                      maxWidth: "100%",
+                      height: 220,
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      border: "1px solid #9ca3af",
+                      margin: "0 auto 14px",
+                    }}
+                  />
+                )}
                 <p style={{ fontWeight: 600 }}>{step.question}</p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   {step.options.map((option, i) => {
@@ -528,7 +628,7 @@ export default function Tutorial({ onShowSite, onRun }: Props) {
                 </div>
                 {(wrongPicks[stepIndex] ?? []).length > 0 && !solved[stepIndex] && (
                   <p style={{ color: "#dc2626" }}>
-                    Not quite. Try again, or press Back to re-read.
+                    {step.wrongHint ?? "Not quite. Try again, or press Back to re-read."}
                   </p>
                 )}
                 {solved[stepIndex] && (

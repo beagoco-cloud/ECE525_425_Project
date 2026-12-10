@@ -13,7 +13,11 @@ type Section = (typeof SECTIONS)[number]
 
 export default function App() {
   const [section, setSection] = useState<Section>('Home')
-  const [tutorialRun, setTutorialRun] = useState<{ id: number; commands: Command[] } | null>(null)
+  const [tutorialRun, setTutorialRun] = useState<{
+    id: number
+    commands: Command[]
+    resetRocks?: boolean
+  } | null>(null)
 
   // Lets the Home page's buttons jump to a tab by name
   function goTo(name: string) {
@@ -29,8 +33,12 @@ export default function App() {
 
       <Tutorial
         onShowSite={() => setSection('Mining Site Visualization')}
-        onRun={(commands) =>
-          setTutorialRun((prev) => ({ id: (prev?.id ?? 0) + 1, commands }))
+        onRun={(commands, options) =>
+          setTutorialRun((prev) => ({
+            id: (prev?.id ?? 0) + 1,
+            commands,
+            resetRocks: options?.resetRocks,
+          }))
         }
       />
 
