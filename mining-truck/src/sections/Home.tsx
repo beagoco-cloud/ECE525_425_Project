@@ -40,7 +40,7 @@ const TABS = [
 const FACTS = [
   ['50–60%', 'of mining costs can come from loading and hauling, according to one study. It is often the biggest cost a mine can control.'],
   ['25–40%', 'of hauling cost is fuel, depending on the site, so wasted driving and idling cost money and add emissions.'],
-  ['15–30%', 'lower load-and-haul costs are reported by operators and equipment makers for mature driverless truck systems.'],
+  ['~15%', 'lower load-and-haul costs per tonne were reported by Rio Tinto for its driverless trucks, which also ran about 700 more hours a year than driven trucks.'],
 ]
 
 // How haul trucks have moved from human drivers toward AI, in plain steps
@@ -70,12 +70,11 @@ const APPLICATIONS = [
 const BEYOND = [
   ['Smarter dispatch', 'Rule-based dispatch struggles when conditions change. In one simulation study, AI dispatch moved 23–33% more material and cut truck waiting times by up to 55%. These are simulation results, not field-proven numbers.'],
   ['Fuel savings', 'Analytics that find wasteful road sections and coach drivers have been reported to cut hauling fuel use by 5–10%.'],
-  ['Predictive maintenance', 'Sensor data and machine learning can flag faults and tyre wear early, so trucks break down less often.'],
+  ['Predictive maintenance', 'Sensor data and machine learning can flag faults and tire wear early, so trucks break down less often.'],
 ]
 
 const SOURCES = [
-  ['Skillings: Autonomous haulage ROI (2026)', 'https://www.skillings.net/autonomous-haulage-roi-2026-the-hard-data-behind-the-0.50-tonne-savings-target/'],
-  ['Skillings: Autonomous mining technology (2026)', 'https://www.skillings.net/autonomous-mining-technology-2026-5684-trucks-and-the-cost-curve/'],
+  ['Mining Journal: Rio Tinto\'s autonomous fleet hauls 1 billion tonnes', 'https://www.mining-journal.com/investment/news/1311213/rios-autonomous-fleet-hauls-billion-tonnes'],
   ['McKinsey: Advanced analytics for fuel optimization in open-pit mining', 'https://karriere.mckinsey.de/~/media/mckinsey/industries/metals%20and%20mining/our%20insights/advanced%20analytics%20can%20help%20achieve%20fuel%20optimization%20in%20open%20pit%20mining/advanced-analytics-can-help-achieve-fuel-optimization-in-open-pit-mining_vf.pdf'],
   ['Mining.com: AI boosts mining truck efficiency', 'https://www.mining.com/ai-boosts-mining-trucks-efficiency-with-55-shorter-queues/'],
 ]
@@ -135,10 +134,10 @@ export default function Home({ onGo }: Props) {
             <h2 className="home-title">AI for Autonomous Haul Trucks</h2>
             <p className="home-lead">
               Haul trucks move almost everything a surface mine digs up, and hauling is one of the
-              biggest costs in mining. Driverless trucks already run at many large mines. AI could
-              make them easier to direct, better at understanding their surroundings, and cheaper
-              to run. This site explains how, and lets you try a few of these ideas on a small
-              simulated mine with a 3D haul truck.
+              biggest costs in mining. The industry is actively working to add more automated trucks
+              to save time, money, and fuel, and AI could make them easier to direct, better at
+              understanding their surroundings, and cheaper to run. This site explains how, and lets
+              you try a few of these ideas on a small simulated mine with a 3D haul truck.
             </p>
           </header>
 
