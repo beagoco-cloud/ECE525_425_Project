@@ -1,6 +1,8 @@
 # Haul Control (mining-truck)
 Team members: Jordan Hill, Bea Goco, Diana Zarif
 
+![Haul Control app](mining-truck/images/interface.png)
+
 An interactive website that proposes some applications of AI in the mining industry. A 3D haul truck drives around a simulated mine, and you can control it with plain-English commands such as "bring granite from the rock pile to the crusher". The other tabs explain how a language model, computer vision, and a vision-language-action (VLA) model could each help run a mine, and a built-in tutorial walks first-time visitors through it.
 
 Built with React, TypeScript, Vite, and React Three Fiber. The language model runs on your own computer through Ollama.
